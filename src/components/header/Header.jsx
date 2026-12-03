@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import { connect } from 'react-redux';
 import {
   clearUser,
@@ -9,11 +9,9 @@ import {
   setLocalUser,
   setUser
 } from '../../ducks/reducer/userReducer';
-import Spotify from 'spotify-web-api-js';
 import axios from 'axios';
 import Avatar from '../avatar/Avatar';
-
-const s = new Spotify();
+import { getCurrentUser } from '../../spotify/spotifyApi';
 
 const Header = (props) => {
   const location = useLocation()
@@ -34,17 +32,13 @@ const Header = (props) => {
     axios.get("/pizza")
       .then((res) => {
         setAccessToken(res.data.token);
-        s.setAccessToken(res.data.token);
       })
       .catch((err) => console.log(err));
   }, [setAccessToken])
 
   useEffect(() => {
     if (accessToken) {
-      fetch("https://api.spotify.com/v1/me", {
-        headers: { Authorization: "Bearer " + accessToken },
-      })
-        .then((results) => results.json())
+      getCurrentUser(accessToken)
         .then((data) => {
           setUser(data);
           const spotifyProfilePic = data.images?.[0]?.url;
@@ -75,7 +69,8 @@ const Header = (props) => {
               })
               .catch((err) => console.log(err));
           });
-        });
+        })
+        .catch((err) => console.log(err));
     }
   }, [accessToken, setLocalUser, setUser]);
 

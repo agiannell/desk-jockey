@@ -1,13 +1,13 @@
-import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { useParams } from "react-router";
 import { RiSendPlaneFill } from 'react-icons/ri';
-import ScrollToBottom from 'react-scroll-to-bottom';
 import Messages from '../Messages/Messages';
 
 const Chat = (props) => {
   const [messages, setMessages] = useState([])
   const { id } = useParams()
   const [message, setMessage] = useState('')
+  const messagesContainerRef = useRef(null)
   const { username, userId, socket } = props
 
   const sendMessage = e => {
@@ -18,23 +18,24 @@ const Chat = (props) => {
   }
 
   useEffect(() => {
-    if (socket) {
-      socket.on('message', ({ socketUserId, username, message }) => {
-        setMessages(m => {
-          return [...m, { socketUserId, username, message }]
-        })
-      })
+    if (!socket) return
+
+    const addMessage = ({ socketUserId, username, message }) => {
+      setMessages(m => [...m, { socketUserId, username, message }])
     }
+
+    socket.on('message', addMessage)
+    return () => socket.off('message', addMessage)
   }, [socket])
 
-  // useEffect(() => {
-  //   if (socket) { socket.emit('join-room', { roomId: id, username }) }
-
-  // }, [id, socket])
+  useEffect(() => {
+    const container = messagesContainerRef.current
+    container.scrollTop = container.scrollHeight
+  }, [messages])
 
   return (
     <div className='chat-container'>
-      <ScrollToBottom className='messages-container' debug={false}>
+      <div className='messages-container' ref={messagesContainerRef}>
         {messages.map((el, id) => (
           <Messages
             key={id}
@@ -43,13 +44,8 @@ const Chat = (props) => {
             message={el.message}
             username={el.username}
           />
-
-          // <section className={el.socketUserId === userId ? 'chat-message local-user' : 'chat-message'} key={ id }>
-          //   <h3>{ReactEmoji.emojify(el.message)}</h3>
-          //   <p>{el.username}</p>
-          // </section>
         ))}
-      </ScrollToBottom>
+      </div>
       <form>
         <input
           onChange={e => setMessage(e.target.value)}

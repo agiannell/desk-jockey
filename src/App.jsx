@@ -1,22 +1,16 @@
 import './styles/App.css';
-import routes from "./routes";
+import AppRoutes from "./routes";
 import Footer from "./components/footer/Footer";
 
-
-
-function App(props) {
-
-
+function App() {
   return (
     <div className="App">
-      {routes}
+      <AppRoutes />
       <div className='footer-component'>
         <Footer />
       </div>
     </div>
   );
 }
-
-
 
 export default App;

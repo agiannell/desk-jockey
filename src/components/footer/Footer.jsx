@@ -1,5 +1,5 @@
 
-const Footer = props => {
+const Footer = () => {
   return (
     <section className='footer-component'>
       <p>&copy;2021</p>

@@ -17,7 +17,6 @@ const Dashboard = (props) => {
   const [privateRooms, setPrivateRooms] = useState([]);
   const [myRooms, setMyRooms] = useState([]);
   const [isCreating, setIsCreating] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     axios
@@ -40,25 +39,17 @@ const Dashboard = (props) => {
 
     axios
       .get(`/api/myrooms/${localUser.user_id}`)
-      .then((res) => {
-        setMyRooms(res.data);
-        setTimeout(() => {
-          setIsLoading(false);
-        }, 1000);
-      })
+      .then((res) => setMyRooms(res.data))
       .catch((err) => console.log(err));
   }, [localUser])
 
   return (
     <div className='dash-container'>
       { isCreating ? (
-        <NewRoom
-          setIsCreating={setIsCreating}
-          setIsLoading={setIsLoading} />
+        <NewRoom setIsCreating={setIsCreating} />
       )
         : null
       }
-      {/* { isLoading ? <Loading /> : null} */}
       <Header setIsCreating={setIsCreating} />
       <nav>
         <span className={ roomView === 'allrooms' ? 'highlight' : null } onClick={() => setRoomView("allrooms")}>All Rooms</span>

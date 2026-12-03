@@ -17,7 +17,7 @@ module.exports = {
             },
         });
 
-        let info = await transporter.sendMail({
+        await transporter.sendMail({
             from: `"${config.email.username}" <${config.email.username}>`, // sender address
             to: config.email.username, // list of receivers
             subject: subject, // Subject line
@@ -41,7 +41,7 @@ module.exports = {
             },
         });
 
-        let info = await transporter.sendMail({
+        await transporter.sendMail({
             from: `"${config.email.username}" <${config.email.username}>`, // sender address
             to: `${email}`, // list of receivers
             subject: 'Come jam with me!', // Subject line

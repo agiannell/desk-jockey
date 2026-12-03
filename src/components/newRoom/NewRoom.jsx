@@ -1,8 +1,7 @@
 import axios from "axios";
 import { connect } from "react-redux";
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { v4 as randomString } from "uuid";
+import { useState } from "react";
+import { useNavigate } from "react-router";
 import Dropzone from "react-dropzone";
 import { ScaleLoader } from "react-spinners";
 import { MdClose } from 'react-icons/md'
@@ -15,19 +14,15 @@ const NewRoom = (props) => {
   const [isPrivate, setIsPrivate] = useState(false);
   const [isCollaborative, setIsCollaborative] = useState(false);
   const [genre, setGenre] = useState("");
-  const [createdBy, setCreatedBy] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [imgUrl, setImgUrl] = useState('');
-  const { setIsCreating, setIsLoading } = props;
-
-  useEffect(() => {
-    setCreatedBy(props.localUser.user_id);
-  }, [props.localUser.user_id]);
+  const { setIsCreating } = props;
+  const createdBy = props.localUser.user_id;
 
   const getSignedRequest = ([file]) => {
     console.log(file);
     setIsUploading(true);
-    const fileName = `${randomString()}-${file.name.replace(/\s/g, "-")}`;
+    const fileName = `${crypto.randomUUID()}-${file.name.replace(/\s/g, "-")}`;
 
     axios
       .get("/api/signs3", {
@@ -54,7 +49,7 @@ const NewRoom = (props) => {
 
     axios
       .put(signedRequest, file, options)
-      .then((res) => {
+      .then(() => {
         setIsUploading(false);
         setImgUrl(url)
       })
@@ -71,8 +66,6 @@ const NewRoom = (props) => {
   };
 
   const handleCreateRoom = () => {
-    setIsLoading(true);
-
     axios
       .post("/api/room", {
         roomName,
@@ -87,10 +80,7 @@ const NewRoom = (props) => {
         const { room_id } = res.data;
 
         axios.post('/api/joinroom', { room_id })
-          .then(() => {
-            navigate('/');
-            setIsLoading(false);
-          })
+          .then(() => navigate('/'))
           .catch((err) => console.log(err));
 
       });
@@ -153,7 +143,7 @@ const NewRoom = (props) => {
             <img src={imgUrl ? imgUrl : albumDefault} alt='album art' />
             <Dropzone
               onDropAccepted={(file) => getSignedRequest(file)}
-              accept="image/*"
+              accept={{ "image/*": [] }}
               multiple={false}>
 
               {({ getRootProps, getInputProps }) => (

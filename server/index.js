@@ -1,19 +1,28 @@
-const cors = require("cors");
+const path = require("node:path");
 const express = require("express");
 const massive = require("massive");
 const session = require("express-session");
+const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const userCtrl = require("./controllers/userController");
 const roomCtrl = require("./controllers/roomController");
 const spotifyCtrl = require("./controllers/spotifyController");
 const emailCtrl = require("./controllers/emailController");
 const socketCtrl = require("./controllers/socketController");
-const aws = require("aws-sdk");
 const config = require("./config");
 const app = express();
 
-app.use(express.static(__dirname + '/../build'))
+const s3 = new S3Client({
+  region: "us-west-1",
+  credentials: {
+    accessKeyId: config.aws.accessKeyId,
+    secretAccessKey: config.aws.secretAccessKey,
+  },
+  requestChecksumCalculation: "WHEN_REQUIRED",
+});
+
+app.use(express.static(path.join(__dirname, "../build")))
 app.use(express.json());
-app.use(cors({ origin: true, credentials: true }));
 app.use(
   session({
     resave: false,
@@ -48,7 +57,7 @@ massive({
       io.in(roomId).emit("message", { socketUserId, username, message })
     });
 
-    socket.on("join-room", ({ roomId, username, accessToken, queue }) => {
+    socket.on("join-room", ({ roomId, username, accessToken }) => {
       socket.join(roomId);
       console.log('socket rooms', socket.rooms);
       socketCtrl.addUser({ socketId: socket.id, roomId, username, accessToken })
@@ -76,34 +85,21 @@ massive({
   });
 });
 
-app.get("/api/signs3", (req, res) => {
-  aws.config = {
-    region: "us-west-1",
-    accessKeyId: config.aws.accessKeyId,
-    secretAccessKey: config.aws.secretAccessKey,
-  };
-
-  const s3 = new aws.S3(),
-    fileName = req.query["file-name"],
+app.get("/api/signs3", async (req, res) => {
+  const fileName = req.query["file-name"],
     fileType = req.query["file-type"],
-    s3Params = {
+    putObject = new PutObjectCommand({
       Bucket: config.aws.bucket,
       Key: fileName,
-      Expires: 60,
       ContentType: fileType,
       ACL: "public-read",
-    };
+    });
 
-  s3.getSignedUrl("putObject", s3Params, (err, data) => {
-    if (err) {
-      console.log(err);
-      return res.end();
-    }
-    const returnData = {
-      signedRequest: data,
-      url: `https://${config.aws.bucket}.s3-us-west-1.amazonaws.com/${fileName}`,
-    };
-    return res.send(returnData);
+  const signedRequest = await getSignedUrl(s3, putObject, { expiresIn: 60 });
+
+  res.send({
+    signedRequest,
+    url: `https://${config.aws.bucket}.s3-us-west-1.amazonaws.com/${fileName}`,
   });
 });
 

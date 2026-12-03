@@ -1,11 +1,9 @@
-require('dotenv').config()
-
 const {
   NODE_ENV,
   SERVER_PORT,
   CONNECTION_STRING,
   SESSION_SECRET,
-  REACT_APP_BASE_URL,
+  VITE_BASE_URL,
   CALLBACK_BASE_URL,
   S3_BUCKET,
   AMAZON_ACCESS_KEY_ID,
@@ -23,7 +21,7 @@ module.exports = {
   port: SERVER_PORT,
   connectionString: CONNECTION_STRING,
   sessionSecret: SESSION_SECRET,
-  baseUrl: REACT_APP_BASE_URL,
+  baseUrl: VITE_BASE_URL,
   callbackBaseUrl: CALLBACK_BASE_URL,
   aws: {
     bucket: S3_BUCKET,
@@ -33,7 +31,7 @@ module.exports = {
   spotify: {
     clientId: SPOTIFY_CLIENT_ID,
     clientSecret: SPOTIFY_CLIENT_SECRET,
-    redirectUri: `${REACT_APP_BASE_URL}/callback`
+    redirectUri: `${VITE_BASE_URL}/callback`
   },
   email: {
     username: EMAIL_USERNAME,

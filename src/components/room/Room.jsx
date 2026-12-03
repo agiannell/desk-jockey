@@ -1,16 +1,14 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { connect } from 'react-redux'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router'
 import io from 'socket.io-client'
-import Spotify from 'spotify-web-api-js'
 import Player from '../player/Player'
 import Playlist from '../playlist/playlist'
 import Header from '../header/Header'
 import axios from 'axios'
 import Chat from '../chat/Chat'
 import config from '../../config'
-
-const s = new Spotify()
+import * as spotifyApi from '../../spotify/spotifyApi'
 
 const Room = (props) => {
   const navigate = useNavigate()
@@ -23,19 +21,17 @@ const Room = (props) => {
   const { accessToken, user, localUser } = props
   const [queue, setQueue] = useState([])
   const [email, setEmail] = useState('')
-  const [roomUrl, setRoomUrl] = useState('')
-  const [initialTrUri, setInitialTrUri] = useState('')
+  const roomUrl = `${config.baseUrl}/room/${room_id}`
+  const initialTrUri = queue[0]?.trUri ?? ''
   const [socket, setSocket] = useState(null)
   const [roomUsers, setRoomUsers] = useState([])
+  const accessTokenRef = useRef(accessToken)
 
   const getUserPlaylists = useCallback(() => {
-      fetch(`https://api.spotify.com/v1/users/${user.id}/playlists`, {
-        headers: { Authorization: 'Bearer ' + accessToken }
-      })
-        .then((playList) => playList.json())
-        .then((data) => {
-          setUserPlaylists(data)
-        })
+    spotifyApi
+      .getUserPlaylists(accessToken, user.id)
+      .then(setUserPlaylists)
+      .catch((err) => console.log(err))
   }, [accessToken, user.id])
 
 
@@ -62,8 +58,10 @@ const Room = (props) => {
   }
 
   useEffect(() => {
-    s.setAccessToken(accessToken)
+    accessTokenRef.current = accessToken
+  }, [accessToken])
 
+  useEffect(() => {
     axios
       .get(`/api/room/${room_id}`)
       .then((res) => {
@@ -78,49 +76,47 @@ const Room = (props) => {
       .post(`/api/joinroom/`, { room_id })
       .then()
       .catch((err) => console.log(err))
-
-    setRoomUrl(
-      config.baseUrl + `/room/${room_id}`
-    )
-  }, [accessToken, room_id, user_id])
+  }, [room_id, user_id])
 
   useEffect(() => {
-    if (!socket) {
-      setSocket(io.connect(config.socketUrl))
-    } else {
-      socket.on('user-joined', ({ username, roomUsers, roomQueue }) => {
-        console.log(`${username} has joined the chat`)
-        setRoomUsers((r) => [...r, roomUsers])
-        setQueue(roomQueue)
-      })
-      socket.on('queue', ({ track, roomQueue, queue }) => {
-        console.log('track uri', track.trUri)
-        console.log('room queue', roomQueue)
-        setQueue(roomQueue)
-        s.queue(track.trUri)
-      })
+    const roomSocket = io.connect(config.socketUrl)
 
-      socket.on('request', (sender) => {
-        s.getMyCurrentPlaybackState().then((data) => {
-          socket.emit('sync', { data, sender })
-        })
-      })
+    roomSocket.on('connect', () => setSocket(roomSocket))
 
-      socket.on('sync', (data) => {
-        console.log('sync data:', data)
-        s.play({
+    roomSocket.on('user-joined', ({ username, roomUsers, roomQueue }) => {
+      console.log(`${username} has joined the chat`)
+      setRoomUsers((r) => [...r, roomUsers])
+      setQueue(roomQueue)
+    })
+
+    roomSocket.on('queue', ({ track, roomQueue }) => {
+      console.log('track uri', track.trUri)
+      console.log('room queue', roomQueue)
+      setQueue(roomQueue)
+      spotifyApi
+        .addToQueue(accessTokenRef.current, track.trUri)
+        .catch((err) => console.log(err))
+    })
+
+    roomSocket.on('request', (sender) => {
+      spotifyApi
+        .getPlaybackState(accessTokenRef.current)
+        .then((data) => roomSocket.emit('sync', { data, sender }))
+        .catch((err) => console.log(err))
+    })
+
+    roomSocket.on('sync', (data) => {
+      console.log('sync data:', data)
+      spotifyApi
+        .play(accessTokenRef.current, {
           uris: [data.item.uri],
-          position_ms: data.progress_ms
+          positionMs: data.progress_ms
         })
-      })
-    }
+        .catch((err) => console.log(err))
+    })
 
-    return () => {
-      if (socket) {
-        socket.disconnect()
-      }
-    }
-  }, [socket])
+    return () => roomSocket.disconnect()
+  }, [])
 
   useEffect(() => {
     if (socket) {
@@ -133,16 +129,10 @@ const Room = (props) => {
   }, [room_id, socket, accessToken, display_name])
 
   useEffect(() => {
-    if (localUser.hasOwnProperty('user_id')) {
+    if (Object.hasOwn(localUser, 'user_id')) {
       getUserPlaylists()
     }
   }, [localUser, getUserPlaylists])
-
-  useEffect(() => {
-    if (queue[0]) {
-      setInitialTrUri(queue[0].trUri)
-    }
-  }, [queue])
 
   const sendInvite = () => {
     if (email === '') {
@@ -157,14 +147,6 @@ const Room = (props) => {
         .catch((err) => console.log(err))
     }
   }
-
-  // const getInfo = () => {
-  //   s.getMyCurrentPlaybackState()
-  //     .then(data => {
-  //       console.log(data)
-  //       socket.emit('playback-info', { progress: data.progress_ms, trUri: data.item.uri })
-  //     })
-  // }
 
   const handleSync = () => {
     socket.emit('request', {
@@ -234,7 +216,7 @@ const Room = (props) => {
                 {queue[0]
                   ? queue.map((tracks) => (
                       <div key={tracks.trId} className='temp_name'>
-                        <img src={tracks.trImg} alt={tracks.trNAme} height='40' />
+                        <img src={tracks.trImg} alt={tracks.trName} height='40' />
                         <section className='room-track-titles'>
                           <h5>{tracks.trName}</h5>
                           <h6>{tracks.artist}</h6>
