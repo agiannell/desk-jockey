@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import deskJockeyIcon from '../../assets/img/logos/icon-white.svg'
 
 const Rooms = (props) => {

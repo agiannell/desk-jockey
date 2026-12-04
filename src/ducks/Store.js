@@ -1,9 +1,11 @@
-import { createStore, combineReducers } from 'redux';
+import { configureStore } from '@reduxjs/toolkit';
 import userReducer from './reducer/userReducer';
 
-const rootReducer = combineReducers({
-    userReducer: userReducer
+export function createAppStore(preloadedState) {
+    return configureStore({
+        reducer: { userReducer },
+        preloadedState
+    })
+}
 
-})
-
-export default createStore(rootReducer)
+export default createAppStore()

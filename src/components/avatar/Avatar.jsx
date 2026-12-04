@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 
 const getInitials = (displayName = '') => {
   const [first = '', last = ''] = displayName.trim().split(/\s+/)
@@ -6,13 +6,9 @@ const getInitials = (displayName = '') => {
 }
 
 const Avatar = ({ src, displayName, className = '', alt = 'profile' }) => {
-  const [failed, setFailed] = useState(false)
+  const [failedSrc, setFailedSrc] = useState(null)
 
-  useEffect(() => {
-    setFailed(false)
-  }, [src])
-
-  if (!src || failed) {
+  if (!src || src === failedSrc) {
     return (
       <div className={`avatar-monogram ${className}`}>
         {getInitials(displayName)}
@@ -25,7 +21,7 @@ const Avatar = ({ src, displayName, className = '', alt = 'profile' }) => {
       className={className}
       src={src}
       alt={alt}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
     />
   )
 }

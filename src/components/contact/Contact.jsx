@@ -2,7 +2,7 @@ import Header from "../header/Header";
 import {useState} from 'react';
 import axios from 'axios';
 
-const Contact = (props) => {
+const Contact = () => {
   const [firstName, setFirstName] = useState(""),
     [lastName, setLastName] = useState(""),
     [email, setEmail] = useState(""),

@@ -1,22 +1,16 @@
 import { useState, useEffect } from 'react';
 import Tracks from '../tracks/tracks';
+import { getPlaylistTracks } from '../../spotify/spotifyApi';
 
 const Playlist = (props) => {
   const { id, name, image, trackCount, accessToken } = props;
   const [tracks, setTracks] = useState([]);
   const [showTracks, setShowTracks] = useState(false);
 
-
-
   useEffect(() => {
-    fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`, {
-      headers: { Authorization: "Bearer " + accessToken },
-    })
-      .then((tracks) => tracks.json())
-      .then((data) => {
-        setTracks(data.items)
-        // console.log(data.items)
-      });
+    getPlaylistTracks(accessToken, id)
+      .then((data) => setTracks(data.items))
+      .catch((err) => console.log(err));
   }, [accessToken, id]);
 
   return (
@@ -32,6 +26,7 @@ const Playlist = (props) => {
         <div>
           {tracks.map(tracks => (
             <Tracks
+              key={tracks.track.id}
               trId={tracks.track.id}
               trName={tracks.track.name}
               addTrack={props.addTrack}

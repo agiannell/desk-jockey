@@ -1,6 +1,6 @@
 import { ScaleLoader } from 'react-spinners';
 
-const Loading = props => {
+const Loading = () => {
     return (
         <section className='loading-container'>
             <ScaleLoader

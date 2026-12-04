@@ -1,5 +1,7 @@
-const request = require('request')
 const config = require('../config')
+
+const encodeBasicAuth = (clientId, clientSecret) =>
+  Buffer.from(`${clientId}:${clientSecret}`).toString('base64')
 
 module.exports = {
   spotifyLogin: (_req, res) => {
@@ -15,36 +17,28 @@ module.exports = {
       'https://accounts.spotify.com/authorize?' + spotifyAuthParams.toString()
     )
   },
-  spotifyCallback: (req, res) => {
-    let code = req.query.code || null
-    let authOptions = {
-      url: 'https://accounts.spotify.com/api/token',
-      form: {
-        code: code,
-        redirect_uri: config.spotify.redirectUri,
-        grant_type: 'authorization_code'
-      },
+  spotifyCallback: async (req, res) => {
+    const response = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
       headers: {
         Authorization:
-          'Basic ' +
-          new Buffer.from(
-            config.spotify.clientId + ':' + config.spotify.clientSecret
-          ).toString('base64')
+          'Basic ' + encodeBasicAuth(config.spotify.clientId, config.spotify.clientSecret)
       },
-      json: true
-    }
-    try {
-      request.post(authOptions, (_error, _response, body) => {
-        var access_token = body.access_token
-        req.session.token = access_token
-        res.redirect(`${config.callbackBaseUrl}/`)
+      body: new URLSearchParams({
+        code: req.query.code ?? '',
+        redirect_uri: config.spotify.redirectUri,
+        grant_type: 'authorization_code'
       })
-    } catch (error) {
-      if (error instanceof Error) {
-        console.log('Could not fetch spotify token: ', error.message)
-        res.status(400).send({ error: error.name, message: error.message })
-      }
+    })
+    const body = await response.json()
+
+    if (!response.ok) {
+      console.log('Could not fetch spotify token: ', body.error_description ?? body.error)
+      return res.status(400).send({ error: body.error, message: body.error_description })
     }
+
+    req.session.token = body.access_token
+    res.redirect(`${config.callbackBaseUrl}/`)
   },
   pizza: (req, res) => {
     if (req.session.token) {

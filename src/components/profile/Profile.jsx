@@ -10,22 +10,14 @@ const Profile = (props) => {
   const { localUser } = props
   const { profile_pic: profilePic, display_name: name, user_id: userId } = localUser
   const [myRooms, setMyRooms] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-
 
   useEffect(() => {
     axios
       .get(`/api/myrooms/${userId}`)
-      .then((res) => {
-        setMyRooms(res.data);
-        setTimeout(() => {
-          setIsLoading(false);
-        }, 1000);
-      })
+      .then((res) => setMyRooms(res.data))
       .catch((err) => console.log(err));
-  }, [localUser, userId])
+  }, [userId])
 
-  // console.log(props)
   return (
     <div className='profile-container'>
       <Header />
