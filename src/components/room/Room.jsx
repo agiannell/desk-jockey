@@ -1,13 +1,12 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { connect } from 'react-redux'
 import { useParams, useNavigate } from 'react-router'
-import io from 'socket.io-client'
 import Player from '../player/Player'
 import Playlist from '../playlist/playlist'
 import Header from '../header/Header'
 import axios from 'axios'
 import Chat from '../chat/Chat'
-import config from '../../config'
+import { connectRealtime, realtimeUrl } from '../../realtime'
 import * as spotifyApi from '../../spotify/spotifyApi'
 
 const Room = (props) => {
@@ -21,10 +20,11 @@ const Room = (props) => {
   const { accessToken, user, localUser } = props
   const [queue, setQueue] = useState([])
   const [email, setEmail] = useState('')
-  const roomUrl = `${config.baseUrl}/room/${room_id}`
+  const roomUrl = `${window.location.origin}/room/${room_id}`
   const initialTrUri = queue[0]?.trUri ?? ''
   const [socket, setSocket] = useState(null)
-  const [roomUsers, setRoomUsers] = useState([])
+  // Counts (re)connections: each new connection has to join the room again.
+  const [connectionCount, setConnectionCount] = useState(0)
   const accessTokenRef = useRef(accessToken)
 
   const getUserPlaylists = useCallback(() => {
@@ -42,9 +42,7 @@ const Room = (props) => {
       trName,
       artist,
       trImg,
-      username: display_name,
-      roomId: room_id,
-      queue
+      username: display_name
     })
   }
 
@@ -79,13 +77,15 @@ const Room = (props) => {
   }, [room_id, user_id])
 
   useEffect(() => {
-    const roomSocket = io.connect(config.socketUrl)
+    const roomSocket = connectRealtime(realtimeUrl())
 
-    roomSocket.on('connect', () => setSocket(roomSocket))
+    roomSocket.on('connect', () => {
+      setSocket(roomSocket)
+      setConnectionCount((count) => count + 1)
+    })
 
-    roomSocket.on('user-joined', ({ username, roomUsers, roomQueue }) => {
+    roomSocket.on('user-joined', ({ username, roomQueue }) => {
       console.log(`${username} has joined the chat`)
-      setRoomUsers((r) => [...r, roomUsers])
       setQueue(roomQueue)
     })
 
@@ -98,7 +98,7 @@ const Room = (props) => {
         .catch((err) => console.log(err))
     })
 
-    roomSocket.on('request', (sender) => {
+    roomSocket.on('request', ({ sender }) => {
       spotifyApi
         .getPlaybackState(accessTokenRef.current)
         .then((data) => roomSocket.emit('sync', { data, sender }))
@@ -122,11 +122,10 @@ const Room = (props) => {
     if (socket) {
       socket.emit('join-room', {
         roomId: room_id,
-        username: display_name,
-        accessToken
+        username: display_name
       })
     }
-  }, [room_id, socket, accessToken, display_name])
+  }, [room_id, socket, connectionCount, display_name])
 
   useEffect(() => {
     if (Object.hasOwn(localUser, 'user_id')) {
@@ -148,12 +147,9 @@ const Room = (props) => {
     }
   }
 
+  // The server asks the room's longest-connected listener for its playback state.
   const handleSync = () => {
-    socket.emit('request', {
-      receiver: roomUsers[0][0].socketId,
-      sender: socket.id
-    })
-    console.log('receiver', roomUsers[0][0].socketId, 'sender:', socket.id)
+    socket.emit('request')
   }
 
   console.log('init uri', initialTrUri)

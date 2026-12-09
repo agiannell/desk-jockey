@@ -1,11 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router";
 import { RiSendPlaneFill } from 'react-icons/ri';
 import Messages from '../Messages/Messages';
 
 const Chat = (props) => {
   const [messages, setMessages] = useState([])
-  const { id } = useParams()
   const [message, setMessage] = useState('')
   const messagesContainerRef = useRef(null)
   const { username, userId, socket } = props
@@ -13,7 +11,7 @@ const Chat = (props) => {
   const sendMessage = e => {
     e.preventDefault()
 
-    socket.emit('message', { socketUserId: userId, username, message, roomId: id })
+    socket.emit('message', { socketUserId: userId, username, message })
     setMessage('')
   }
 
