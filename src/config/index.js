@@ -1,13 +1,7 @@
-const baseUrl = import.meta.env.VITE_BASE_URL
-
-// The Express server is only reachable on :4004 directly in production;
-// locally VITE_BASE_URL already points straight at the dev server.
-const socketUrl = import.meta.env.PROD ? `${baseUrl}:4004/` : `${baseUrl}/`
-
+// Same origin everywhere: the Vite dev server proxies these paths locally, and
+// CloudFront routes them in AWS.
 const config = {
-  baseUrl,
-  loginUrl: `${baseUrl}/login`,
-  socketUrl
+  loginUrl: '/login'
 }
 
 export default config

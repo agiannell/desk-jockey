@@ -13,7 +13,9 @@ export default defineConfig({
       '/login': expressServer,
       '/callback': expressServer,
       '/pizza': expressServer,
-      '/socket.io': { target: expressServer, ws: true }
+      '/ws': { target: expressServer, ws: true },
+      // Uploaded pictures live in the deployed site's bucket.
+      '/uploads': { target: 'https://deskjockey.anthonygnl.com', changeOrigin: true }
     }
   },
   build: {
@@ -21,6 +23,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // The infra tests bundle the Lambdas with esbuild.
+    testTimeout: 60_000,
     setupFiles: './src/testSetup.js'
   }
 })
