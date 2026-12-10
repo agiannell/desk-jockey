@@ -42,7 +42,7 @@ module.exports = {
 
   getUser: (req, res) => {
     if (!req.session.user) {
-      return res.status(404).redirect('/');
+      return res.status(404).send({ message: 'no user in session' });
     }
     return res.status(200).send(req.session.user);
   },

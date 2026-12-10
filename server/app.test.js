@@ -31,6 +31,12 @@ describe('the session', () => {
     await request(app).get('/pizza').expect(404);
   });
 
+  it('answers 404 without redirecting when no user is signed in', async () => {
+    const res = await request(app).get('/api/user').expect(404);
+
+    expect(res.headers.location).toBeUndefined();
+  });
+
   it('is cleared on logout', async () => {
     const res = await request(app).get('/api/logout').expect(200);
 
